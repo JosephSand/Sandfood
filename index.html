@@ -1,0 +1,1024 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sand Food App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Animaciones suaves */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        /* Ocultar elementos al imprimir */
+        @media print {
+            .print\:hidden { display: none !important; }
+            body { background: white !important; }
+            main { padding: 0 !important; }
+            .print\:border-none { border: none !important; }
+            .print\:shadow-none { box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-stone-50 font-sans text-stone-800 pb-24 print:pb-0 print:bg-white">
+
+    <div id="app"></div>
+
+<script>
+/* ==========================================================================
+   DATOS BASE DE LA APLICACIÓN
+   ========================================================================== */
+const MENU_SEMANAL = {
+  Lunes: {
+    desayuno: { items: [{q: 3, d: 'huevos enteros'}, {q: 2, d: 'claras de huevo'}, {q: 2, d: 'tortillas'}, {q: 0.25, d: 'de aguacate'}, {q: 0.5, d: 'taza de requesón (o queso fresco bajo en grasa)'}], baseCals: 480 },
+    refrigerio1: { items: [{q: 1, d: 'yogur griego sin azúcar'}, {q: 1, d: 'guineo'}], baseCals: 210 },
+    almuerzo: { items: [{q: 1, d: 'porción (150-180g) de pechuga de pollo a la plancha'}, {q: 1, d: 'taza de vegetales hervidos'}, {q: 1, d: 'taza de arroz (o 2 tortillas)'}], baseCals: 550 },
+    refrigerio2: { items: [{q: 1, d: 'manzana verde'}, {q: 15, d: 'almendras'}, {q: 1, d: 'scoop de proteína whey'}], baseCals: 280 },
+    cena: { items: [{q: 1, d: 'sándwich (3-4 lascas jamón pavo, tomate, pepino, queso mozzarella, aderezo ligero)'}], baseCals: 380 }
+  },
+  Martes: {
+    desayuno: { items: [{q: 2, d: 'rebanadas de pan integral tostado'}, {q: 1, d: 'porción (150g) de pollo desmenuzado'}, {q: 0.25, d: 'de aguacate'}, {q: 0.5, d: 'taza de requesón (o yogur griego)'}], baseCals: 520 },
+    refrigerio1: { items: [{q: 1, d: 'vaso de cóctel de fruta (12 oz)'}, {q: 0.5, d: 'taza de requesón (o yogur griego)'}], baseCals: 220 },
+    almuerzo: { items: [{q: 1, d: 'porción (150-180g) de carne magra de res con vegetales'}, {q: 1, d: 'taza de ensalada fresca'}, {q: 1, d: 'taza de arroz o papa cocida'}], baseCals: 580 },
+    refrigerio2: { items: [{q: 0.5, d: 'pepino rallado con tomate, limón y sal'}, {q: 1, d: 'porción (100g) de pollo desmenuzado'}], baseCals: 150 },
+    cena: { items: [{q: 2, d: 'tortillas'}, {q: 0.5, d: 'taza de requesón (o pollo desmenuzado)'}, {q: 0.5, d: 'plátano asado no muy maduro'}], baseCals: 420 }
+  },
+  Miércoles: {
+    desayuno: { items: [{q: 3, d: 'tostadas de pan integral'}, {q: 0.5, d: 'taza de requesón (o yogur griego)'}, {q: 1, d: 'huevo entero'}, {q: 3, d: 'claras'}], baseCals: 450 },
+    refrigerio1: { items: [{q: 1, d: 'yogur griego sin azúcar o proteico'}, {q: 15, d: 'almendras'}], baseCals: 200 },
+    almuerzo: { items: [{q: 1, d: 'porción (150-180g) de carne encebollada'}, {q: 1, d: 'taza de ensalada fresca'}, {q: 1, d: 'taza de arroz'}], baseCals: 580 },
+    refrigerio2: { items: [{q: 1, d: 'manzana verde'}, {q: 15, d: 'semillas (almendras/nueces)'}, {q: 1, d: 'batido de proteína whey'}], baseCals: 300 },
+    cena: { items: [{q: 2, d: 'tortillas'}, {q: 0.5, d: 'taza de requesón (o pollo desmenuzado)'}, {q: 1, d: 'tomate en rodajas'}, {q: 1, d: 'porción (100g) de pechuga a la plancha'}], baseCals: 460 }
+  },
+  Jueves: {
+    desayuno: { items: [{q: 1, d: 'sándwich (2 rebanadas pan integral, 100g jamón pavo, tomate, pepino, queso, aderezo)'}], baseCals: 400 },
+    refrigerio1: { items: [{q: 1, d: 'taza grande de sandía en cubos'}, {q: 0.5, d: 'taza de requesón (o yogur griego)'}], baseCals: 180 },
+    almuerzo: { items: [{q: 1, d: 'porción (200g) de tortitas de carne molida magra'}, {q: 1, d: 'taza de arroz blanco'}, {q: 1, d: 'taza de vegetales cocidos'}], baseCals: 650 },
+    refrigerio2: { items: [{q: 1, d: 'vaso de cóctel de fruta (12 oz)'}, {q: 1, d: 'yogur griego'}], baseCals: 220 },
+    cena: { items: [{q: 2, d: 'tortillas'}, {q: 0.5, d: 'taza de requesón (o queso panela)'}, {q: 0.5, d: 'plátano cocido no muy maduro'}], baseCals: 400 }
+  },
+  Viernes: {
+    desayuno: { items: [{q: 3, d: 'huevos enteros picados'}, {q: 0.5, d: 'taza de tomatada'}, {q: 2, d: 'tortillas'}, {q: 0.25, d: 'taza de requesón (o queso fresco)'}], baseCals: 480 },
+    refrigerio1: { items: [{q: 0.5, d: 'pepino rallado con tomate, limón y sal'}, {q: 2, d: 'huevos duros'}], baseCals: 150 },
+    almuerzo: { items: [{q: 1, d: 'porción (150-180g) de fajitas de pollo con vegetales'}, {q: 1, d: 'taza de ensalada o vegetales hervidos'}, {q: 1, d: 'taza de arroz (o 2 tortillas)'}], baseCals: 550 },
+    refrigerio2: { items: [{q: 0.5, d: 'zanahoria rallada con limón'}, {q: 1, d: 'batido de proteína whey'}], baseCals: 150 },
+    cena: { items: [{q: 2, d: 'lascas de pan integral con requesón (o hummus/aguacate)'}, {q: 2, d: 'huevos duros enteros'}, {q: 2, d: 'claras de huevo'}], baseCals: 420 }
+  },
+  Sábado: {
+    desayuno: { items: [{q: 1, d: 'omelette de vegetales'}, {q: 3, d: 'huevos enteros'}, {q: 2, d: 'claras'}, {q: 0.5, d: 'taza de frijoles'}, {q: 0.25, d: 'queso fresco'}, {q: 2, d: 'tortillas'}], baseCals: 520 },
+    refrigerio1: { items: [{q: 1, d: 'taza de melón en cubos'}, {q: 1, d: 'yogur griego'}], baseCals: 160 },
+    almuerzo: { items: [{q: 1, d: 'bowl grande de ensalada césar'}, {q: 1, d: 'porción (150-180g) de pollo a la plancha'}, {q: 2, d: 'cucharadas de aderezo ligero'}], baseCals: 550 },
+    refrigerio2: { items: [{q: 0.5, d: 'pepino rallado con tomate, limón y sal'}, {q: 1, d: 'porción (100g) de pollo desmenuzado'}], baseCals: 150 },
+    cena: { items: [{q: 3, d: 'tacos de pollo o carne magra (150g de proteína total)'}, {q: 1, d: 'porción de chimol'}, {q: 0.25, d: 'de aguacate'}], baseCals: 500 }
+  },
+  Domingo: {
+    desayuno: { items: [{q: 1, d: 'torta de huevo con vegetales'}, {q: 2, d: 'huevos enteros'}, {q: 3, d: 'claras'}, {q: 1, d: 'taza de vegetales'}, {q: 2, d: 'rebanadas de pan integral'}], baseCals: 450 },
+    refrigerio1: { items: [{q: 1, d: 'yogur griego sin azúcar o proteico'}, {q: 15, d: 'almendras'}], baseCals: 210 },
+    almuerzo: { items: [{q: 1, d: 'porción (150-180g) de carne a la plancha'}, {q: 1, d: 'taza de puré de papas'}, {q: 1, d: 'taza de vegetales cocidos'}], baseCals: 580 },
+    refrigerio2: { items: [{q: 1, d: 'vaso de cóctel de fruta (12 oz)'}, {q: 1, d: 'batido de proteína whey'}], baseCals: 240 },
+    cena: { items: [{q: 2, d: 'pupusas revueltas o de pollo (poco aceite)'}, {q: 1, d: 'porción abundante de curtido y salsa'}], baseCals: 550 }
+  }
+};
+
+const ADVANCED_NUTRITION_DB = [
+  { id: 'huevo_entero', keys: ['huevo entero', 'huevo', 'huevos', 'blanquillo', 'webo', 'wevo'], unit: 'pz', calsPerUnit: 72, calsPer100: 143, name: 'Huevo entero' },
+  { id: 'clara_huevo', keys: ['clara de huevo', 'claras', 'clara'], unit: 'pz', calsPerUnit: 17, calsPer100: 52, name: 'Clara de huevo' },
+  { id: 'pechuga_pollo', keys: ['pechuga de pollo', 'pechuga', 'pollo asado', 'pollo cocido', 'pollo'], unit: 'g', calsPerUnit: 165, calsPer100: 165, name: 'Pechuga de pollo (cocida)' },
+  { id: 'carne_res_magra', keys: ['carne de res', 'carne', 'bisteck', 'bife', 'res magra', 'ternera', 'carne asada', 'carne molida'], unit: 'g', calsPerUnit: 250, calsPer100: 250, name: 'Carne de res magra (cocida)' },
+  { id: 'carne_cerdo', keys: ['cerdo', 'puerco', 'chuleta', 'costilla', 'lomo de cerdo', 'tocino'], unit: 'g', calsPerUnit: 242, calsPer100: 242, name: 'Carne de cerdo magra' },
+  { id: 'camaron', keys: ['camaron', 'camarones', 'marisco', 'pulpo'], unit: 'g', calsPerUnit: 99, calsPer100: 99, name: 'Camarones / Mariscos (cocidos)' },
+  { id: 'jamon_pavo', keys: ['jamon de pavo', 'jamon', 'lasca de jamon', 'rebanada de jamon', 'salchicha'], unit: 'pz', calsPerUnit: 22, calsPer100: 104, name: 'Rebanada de jamón de pavo' },
+  { id: 'whey_protein', keys: ['proteina whey', 'whey', 'proteina', 'scoop', 'suplemento', 'batido de proteina'], unit: 'pz', calsPerUnit: 120, calsPer100: 380, name: 'Scoop de Proteína Whey' },
+  { id: 'yogur_griego', keys: ['yogur griego', 'yogurt griego', 'yogur', 'yogurt'], unit: 'g', calsPerUnit: 59, calsPer100: 59, name: 'Yogur Griego sin azúcar' },
+  { id: 'requeson', keys: ['requeson', 'queso cottage', 'cottage'], unit: 'g', calsPerUnit: 98, calsPer100: 98, name: 'Requesón / Queso Cottage' },
+  { id: 'queso_fresco', keys: ['queso fresco', 'queso panela', 'panela', 'queso blanco'], unit: 'g', calsPerUnit: 299, calsPer100: 299, name: 'Queso Fresco / Panela' },
+  { id: 'queso_mozzarella', keys: ['queso mozzarella', 'mozzarella', 'queso derretido', 'queso oaxaca', 'queso'], unit: 'g', calsPerUnit: 300, calsPer100: 300, name: 'Queso Mozzarella' },
+  { id: 'leche_entera', keys: ['leche entera', 'leche', 'vaso de leche'], unit: 'ml', calsPerUnit: 61, calsPer100: 61, name: 'Leche entera' },
+  { id: 'leche_descremada', keys: ['leche descremada', 'leche light', 'leche desnatada', 'leche de almendras'], unit: 'ml', calsPerUnit: 34, calsPer100: 34, name: 'Leche descremada / vegetal' },
+  { id: 'arroz_blanco', keys: ['arroz blanco', 'arroz cocido', 'arroz'], unit: 'g', calsPerUnit: 130, calsPer100: 130, name: 'Arroz blanco (cocido)' },
+  { id: 'frijoles_cocidos', keys: ['frijoles', 'frijol', 'habichuelas', 'caraotas', 'lentejas', 'garbanzos'], unit: 'g', calsPerUnit: 130, calsPer100: 130, name: 'Frijoles / Leguminosas (cocidos)' },
+  { id: 'tortilla_maiz', keys: ['tortilla de maiz', 'tortilla', 'tortillas'], unit: 'pz', calsPerUnit: 52, calsPer100: 218, name: 'Tortilla de maíz' },
+  { id: 'pan_integral', keys: ['pan integral', 'pan de caja', 'rebanada de pan', 'pan', 'tostada'], unit: 'pz', calsPerUnit: 70, calsPer100: 250, name: 'Rebanada de pan integral' },
+  { id: 'avena', keys: ['avena', 'hojuelas de avena', 'avena cruda', 'cereal'], unit: 'g', calsPerUnit: 389, calsPer100: 389, name: 'Avena (cruda)' },
+  { id: 'pasta_cocida', keys: ['pasta', 'espagueti', 'macarrones', 'fideos', 'sopa de pasta'], unit: 'g', calsPerUnit: 158, calsPer100: 158, name: 'Pasta (cocida)' },
+  { id: 'papa_cocida', keys: ['papa', 'papa cocida', 'patata', 'pure de papa', 'papas fritas'], unit: 'g', calsPerUnit: 87, calsPer100: 87, name: 'Papa (cocida)' },
+  { id: 'camote', keys: ['camote', 'batata', 'yuca', 'platano macho'], unit: 'g', calsPerUnit: 86, calsPer100: 86, name: 'Camote / Batata (cocido)' },
+  { id: 'aguacate', keys: ['aguacate', 'palta', 'guacamole'], unit: 'g', calsPerUnit: 160, calsPer100: 160, name: 'Aguacate' },
+  { id: 'almendra', keys: ['almendra', 'almendras', 'nuez', 'nueces', 'semillas', 'cacahuate', 'mani'], unit: 'pz', calsPerUnit: 7, calsPer100: 579, name: 'Almendra / Nuez' },
+  { id: 'aceite_oliva', keys: ['aceite', 'aceite de oliva', 'mantequilla', 'mayonesa', 'aderezo'], unit: 'ml', calsPerUnit: 8, calsPer100: 884, name: 'Aceite / Grasa (1 cda = 15ml)' }, 
+  { id: 'manzana', keys: ['manzana', 'manzanas', 'pera', 'durazno'], unit: 'pz', calsPerUnit: 95, calsPer100: 52, name: 'Manzana (mediana)' },
+  { id: 'platano', keys: ['platano', 'platanos', 'guineo', 'banano', 'maduro'], unit: 'pz', calsPerUnit: 105, calsPer100: 89, name: 'Plátano / Guineo (mediano)' },
+  { id: 'sandia', keys: ['sandia', 'zandia', 'melon', 'papaya', 'piña', 'pina', 'mango'], unit: 'g', calsPerUnit: 30, calsPer100: 30, name: 'Sandía / Melón / Papaya' },
+  { id: 'fresa', keys: ['fresa', 'fresas', 'arandano', 'arandanos', 'uvas', 'uva', 'cereza'], unit: 'g', calsPerUnit: 32, calsPer100: 32, name: 'Fresas / Berries' },
+  { id: 'naranja', keys: ['naranja', 'mandarina', 'limon', 'kiwi'], unit: 'pz', calsPerUnit: 45, calsPer100: 47, name: 'Naranja / Mandarina' },
+  { id: 'vegetales_mixtos', keys: ['vegetales', 'ensalada', 'lechuga', 'tomate', 'zanahoria', 'pepino', 'brocoli', 'cebolla'], unit: 'g', calsPerUnit: 20, calsPer100: 20, name: 'Vegetales mixtos' },
+  { id: 'pupusa', keys: ['pupusa', 'pupusas', 'arepa'], unit: 'pz', calsPerUnit: 250, calsPer100: 250, name: 'Pupusa / Arepa' },
+  { id: 'taco', keys: ['taco', 'tacos', 'burrito', 'quesadilla', 'gordita'], unit: 'pz', calsPerUnit: 200, calsPer100: 200, name: 'Taco / Antojito mexicano' },
+  { id: 'pizza', keys: ['pizza', 'pisa', 'rebanada de pizza', 'lasaña'], unit: 'pz', calsPerUnit: 285, calsPer100: 266, name: 'Rebanada de Pizza' },
+  { id: 'hamburguesa', keys: ['hamburguesa', 'burger', 'amburgesa'], unit: 'pz', calsPerUnit: 500, calsPer100: 250, name: 'Hamburguesa (promedio)' },
+  { id: 'hotdog', keys: ['hotdog', 'jocho', 'perro caliente'], unit: 'pz', calsPerUnit: 300, calsPer100: 250, name: 'Hot Dog' },
+  { id: 'pan_dulce', keys: ['pan dulce', 'pastel', 'dona', 'churro', 'muffin', 'torta', 'brownie', 'galleta', 'galletas'], unit: 'pz', calsPerUnit: 350, calsPer100: 350, name: 'Pan dulce / Galleta / Pastel' },
+  { id: 'refresco', keys: ['refresco', 'soda', 'coca', 'pepsi', 'coca cola', 'jugo', 'zumo'], unit: 'ml', calsPerUnit: 0.4, calsPer100: 40, name: 'Refresco azucarado / Jugo' },
+  { id: 'cerveza', keys: ['cerveza', 'chela', 'vino', 'alcohol', 'licor', 'tequila'], unit: 'ml', calsPerUnit: 0.43, calsPer100: 43, name: 'Cerveza / Bebida alcohólica' }
+];
+
+/* ==========================================================================
+   LÓGICA Y ESTADO GLOBAL
+   ========================================================================== */
+const getCurrentDayName = () => {
+    const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    return days[new Date().getDay()];
+};
+
+let state = {
+    activeTab: 'hoy',
+    dailyGoal: 2500,
+    selectedDay: getCurrentDayName(),
+    completedMeals: {},
+    extraHistory: [],
+    userProfile: { age: '30', gender: 'male', weight: '173', height: '175', activity: '1.55', goal: 'maintain' },
+    extraInputMode: 'food'
+};
+
+const normalizeWord = (str) => {
+    return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, '');
+};
+
+const getEditDistance = (a, b) => {
+    if (a.length === 0) return b.length;
+    if (b.length === 0) return a.length;
+    const matrix = [];
+    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+    for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+            if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                matrix[i][j] = matrix[i - 1][j - 1];
+            } else {
+                matrix[i][j] = Math.min(
+                    matrix[i - 1][j - 1] + 1,
+                    matrix[i][j - 1] + 1,
+                    matrix[i - 1][j] + 1
+                );
+            }
+        }
+    }
+    return matrix[b.length][a.length];
+};
+
+const findExactFoodMatch = (input) => {
+    if(!input || input.trim() === '') return null;
+    const normalizedInput = normalizeWord(input);
+    let bestMatch = null;
+    let minDistance = 999;
+
+    for (let item of ADVANCED_NUTRITION_DB) {
+        for (let key of item.keys) {
+            const normalizedKey = normalizeWord(key);
+            if (normalizedInput.includes(normalizedKey) || normalizedKey.includes(normalizedInput)) {
+                 const dist = Math.abs(normalizedInput.length - normalizedKey.length);
+                 if (dist < minDistance) {
+                     minDistance = dist;
+                     bestMatch = item;
+                 }
+            }
+        }
+    }
+
+    if (bestMatch && minDistance < 15) return bestMatch; 
+
+    for (let item of ADVANCED_NUTRITION_DB) {
+        for (let key of item.keys) {
+            const normalizedKey = normalizeWord(key);
+            const inputWords = normalizedInput.split(' ');
+            
+            for (let word of inputWords) {
+                 if(word.length < 4) continue; 
+                 const dist = getEditDistance(word, normalizedKey);
+                 const allowedTypos = normalizedKey.length >= 6 ? 2 : 1;
+                 
+                 if (dist <= allowedTypos && dist < minDistance) {
+                     minDistance = dist;
+                     bestMatch = item;
+                 }
+            }
+        }
+    }
+    return bestMatch;
+};
+
+const formatIntelligentQuantity = (val, desc) => {
+    if (!val || val <= 0) return "";
+    const lowerDesc = desc.toLowerCase();
+    const countableKeywords = ['huevo', 'clara', 'tortilla', 'guineo', 'manzana', 'almendra', 'nuez', 'semilla', 'sándwich', 'rebanada', 'tostada', 'tortita', 'lasca', 'pupusa', 'taco', 'tomate'];
+    const isCountable = countableKeywords.some(kw => lowerDesc.includes(kw));
+
+    if (isCountable) {
+        return Math.max(1, Math.round(val)).toString();
+    } else {
+        const roundedVal = Math.round(val * 4) / 4;
+        const intPart = Math.floor(roundedVal);
+        const decPart = roundedVal - intPart;
+        let fracStr = "";
+        if (decPart === 0.25) fracStr = "1/4";
+        else if (decPart === 0.5) fracStr = "1/2";
+        else if (decPart === 0.75) fracStr = "3/4";
+
+        if (intPart === 0 && fracStr === "") return "1/4"; 
+        if (intPart === 0) return fracStr;
+        if (fracStr === "") return intPart.toString();
+        return `${intPart} ${fracStr}`;
+    }
+};
+
+const getAdjustedMeals = (day, dailyGoal) => {
+    const meals = MENU_SEMANAL[day];
+    const dayBaseCals = Object.values(meals).reduce((sum, meal) => sum + meal.baseCals, 0);
+    const multiplier = dailyGoal / dayBaseCals;
+    let runningExact = 0;
+    let runningRounded = 0;
+    const adjusted = {};
+
+    Object.keys(meals).forEach(mealKey => {
+        const exact = meals[mealKey].baseCals * multiplier;
+        runningExact += exact;
+        const assigned = Math.round(runningExact) - runningRounded;
+        runningRounded += assigned;
+        adjusted[mealKey] = assigned;
+    });
+    return adjusted;
+};
+
+const getBaseCalories = () => {
+    let cals = 0;
+    const meals = MENU_SEMANAL[state.selectedDay];
+    const adjustedMeals = getAdjustedMeals(state.selectedDay, state.dailyGoal);
+    
+    Object.keys(meals).forEach(mealKey => {
+        if (state.completedMeals[`${state.selectedDay}-${mealKey}`]) {
+            cals += adjustedMeals[mealKey];
+        }
+    });
+
+    state.extraHistory.filter(h => h.day === state.selectedDay).forEach(h => {
+        cals += h.cals;
+    });
+    return cals;
+};
+
+/* ==========================================================================
+   SISTEMA DE RENDERIZADO DOM
+   ========================================================================== */
+
+function setTab(tab) {
+    state.activeTab = tab;
+    render();
+}
+
+function changeDay(day) {
+    state.selectedDay = day;
+    render();
+}
+
+function toggleMeal(mealKey) {
+    const key = `${state.selectedDay}-${mealKey}`;
+    state.completedMeals[key] = !state.completedMeals[key];
+    render();
+}
+
+function handleStartWeek() {
+    if (window.confirm('¿Iniciar una nueva semana? Esto borrará el registro de comidas consumidas y extras de la semana pasada, pero mantendrá tus datos de perfil intactos.')) {
+        state.completedMeals = {};
+        state.extraHistory = [];
+        state.selectedDay = 'Lunes';
+        state.activeTab = 'hoy';
+        render();
+    }
+}
+
+function setExtraMode(mode) {
+    state.extraInputMode = mode;
+    render();
+}
+
+function handleRemoveExtra(id) {
+    state.extraHistory = state.extraHistory.filter(item => item.id !== id);
+    render();
+}
+
+// Lógica en tiempo real del input de alimentos extra
+function handleExtraFoodInput(e) {
+    const val = e.target.value;
+    const errorDiv = document.getElementById('extraErrorDiv');
+    const feedbackDiv = document.getElementById('usdaFeedbackDiv');
+    const qtyInput = document.getElementById('extraQuantityInput');
+    const unitSpan = document.getElementById('detectedUnitSpan');
+    
+    errorDiv.innerHTML = '';
+    errorDiv.classList.add('hidden');
+
+    if (state.extraInputMode === 'food' && val.length > 2) {
+        const match = findExactFoodMatch(val);
+        if (match) {
+            feedbackDiv.innerHTML = `
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 flex-shrink-0 text-emerald-600"></i>
+                <span class="font-medium">
+                    USDA Match: <strong>${match.name}</strong> 
+                    <span class="opacity-75 ml-1">
+                        (${match.unit === 'g' ? match.calsPer100 + ' kcal / 100g' : match.unit === 'ml' ? match.calsPer100 + ' kcal / 100ml' : match.calsPerUnit + ' kcal / unidad'})
+                    </span>
+                </span>
+            `;
+            feedbackDiv.classList.remove('hidden');
+            feedbackDiv.classList.add('flex');
+            
+            qtyInput.placeholder = match.unit === 'g' ? 'Gramos' : match.unit === 'ml' ? 'Mililitros' : 'Piezas';
+            unitSpan.innerHTML = match.unit;
+            unitSpan.classList.remove('hidden');
+            
+            // Re-render specifically this icon
+            lucide.createIcons({ root: feedbackDiv });
+            
+            // Guardar el match temporalmente en el elemento para usarlo en el submit
+            document.getElementById('extraForm').dataset.matchId = match.id;
+        } else {
+            feedbackDiv.classList.add('hidden');
+            feedbackDiv.classList.remove('flex');
+            qtyInput.placeholder = 'Cant.';
+            unitSpan.classList.add('hidden');
+            document.getElementById('extraForm').dataset.matchId = '';
+        }
+    } else {
+        feedbackDiv.classList.add('hidden');
+        feedbackDiv.classList.remove('flex');
+        if(qtyInput) qtyInput.placeholder = 'Cant.';
+        if(unitSpan) unitSpan.classList.add('hidden');
+        document.getElementById('extraForm').dataset.matchId = '';
+    }
+}
+
+function handleAddExtra(e) {
+    e.preventDefault();
+    const errorDiv = document.getElementById('extraErrorDiv');
+    errorDiv.classList.add('hidden');
+    
+    let cals = 0;
+    let finalName = '';
+
+    if (state.extraInputMode === 'food') {
+        const foodInput = document.getElementById('extraFoodInput').value;
+        if (!foodInput.trim()) return;
+
+        const matchId = document.getElementById('extraForm').dataset.matchId;
+        const detectedFood = ADVANCED_NUTRITION_DB.find(item => item.id === matchId);
+        
+        if (!detectedFood) {
+            errorDiv.innerHTML = '⚠️ Alimento no detectado en nuestra base USDA. Cambia a "Ingresar Calorías" para agregarlo manual.';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+
+        const qty = parseFloat(document.getElementById('extraQuantityInput').value);
+        if (!qty || qty <= 0) {
+            errorDiv.innerHTML = `⚠️ Ingresa cuántos ${detectedFood.unit === 'g' ? 'Gramos' : detectedFood.unit === 'ml' ? 'Mililitros' : 'Piezas'} consumiste.`;
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+
+        if (detectedFood.unit === 'g' || detectedFood.unit === 'ml') {
+            cals = Math.round((qty / 100) * detectedFood.calsPer100);
+            finalName = `${qty}${detectedFood.unit} de ${detectedFood.name}`;
+        } else {
+            cals = Math.round(qty * detectedFood.calsPerUnit);
+            finalName = `${qty}x ${detectedFood.name}`;
+        }
+    } else {
+        const foodInput = document.getElementById('extraManualFoodInput').value;
+        if (!foodInput.trim()) return;
+        
+        cals = parseInt(document.getElementById('extraManualCalsInput').value) || 0;
+        if (cals <= 0) {
+            errorDiv.innerHTML = '⚠️ Por favor ingresa un valor mayor a 0 kcal.';
+            errorDiv.classList.remove('hidden');
+            return; 
+        }
+        finalName = foodInput;
+    }
+
+    const newExtra = {
+        id: Date.now(),
+        day: state.selectedDay,
+        name: finalName,
+        cals: cals,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    state.extraHistory.unshift(newExtra);
+    render(); // Re-render for update
+}
+
+function calculateProfile(e) {
+    e.preventDefault();
+    const w = parseFloat(document.getElementById('prof-weight').value) / 2.20462;
+    const h = parseFloat(document.getElementById('prof-height').value);
+    const a = parseInt(document.getElementById('prof-age').value);
+    const gender = document.getElementById('prof-gender').value;
+    const activity = parseFloat(document.getElementById('prof-activity').value);
+    const goal = document.getElementById('prof-goal').value;
+    
+    if (!w || !h || !a) return;
+
+    let bmr = (gender === 'male') 
+        ? (10 * w) + (6.25 * h) - (5 * a) + 5 
+        : (10 * w) + (6.25 * h) - (5 * a) - 161;
+
+    let target = bmr * activity;
+    if (goal === 'lose') target -= 500; 
+    if (goal === 'gain') target += 0; 
+
+    state.userProfile = { age: a, gender, weight: document.getElementById('prof-weight').value, height: h, activity, goal };
+    state.dailyGoal = Math.round(target);
+    
+    render(); // Re-render first
+    const successMsg = document.getElementById('profile-success-msg');
+    if(successMsg) {
+        successMsg.classList.remove('hidden');
+        setTimeout(() => { if(document.getElementById('profile-success-msg')) document.getElementById('profile-success-msg').classList.add('hidden') }, 3000);
+    }
+}
+
+/* ==========================================================================
+   RENDERIZADORES DE VISTAS (HTML TEMPLATES)
+   ========================================================================== */
+function renderHeader() {
+    return `
+      <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-50 print:hidden">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex justify-between items-center">
+          <div class="flex items-center space-x-2">
+            <div class="bg-white/10 p-2 rounded-full">
+              <i data-lucide="leaf" class="w-6 h-6 text-emerald-300"></i>
+            </div>
+            <div>
+              <h1 class="text-xl font-bold tracking-tight leading-tight">Sand Food</h1>
+              <p class="text-[10px] text-emerald-200 uppercase tracking-widest font-semibold">eat healthy live longer</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-4">
+            <div class="text-right hidden sm:block">
+              <span class="block text-sm font-semibold capitalize">Mi Plan</span> 
+              <span class="inline-block px-2 py-0.5 bg-emerald-700 rounded-full text-[10px] uppercase tracking-wider font-bold border border-emerald-600">
+                Sand Food
+              </span>
+            </div>
+            
+            <button onclick="setTab('${state.activeTab === 'metrics' ? 'hoy' : 'metrics'}')" 
+              class="p-2 rounded-lg transition-colors ${state.activeTab === 'metrics' ? 'bg-emerald-900 text-emerald-300' : 'hover:bg-emerald-700'}" title="Métricas Semanales">
+              <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+            </button>
+
+            <button onclick="setTab('${state.activeTab === 'profile' ? 'hoy' : 'profile'}')" 
+              class="p-2 rounded-lg transition-colors ${state.activeTab === 'profile' ? 'bg-emerald-900 text-emerald-300' : 'hover:bg-emerald-700'}" title="Mi Perfil">
+              <i data-lucide="user-circle" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+    `;
+}
+
+function renderNav() {
+    return `
+      <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-stone-200 z-50 pb-safe print:hidden">
+        <div class="max-w-5xl mx-auto px-4 flex justify-around">
+          <button onclick="setTab('hoy')" class="flex-1 flex flex-col items-center justify-center py-3 px-1 transition-colors relative ${state.activeTab === 'hoy' ? 'text-emerald-600' : 'text-stone-400 hover:text-stone-600'}">
+            <div class="p-1.5 rounded-xl transition-all ${state.activeTab === 'hoy' ? 'bg-emerald-50 scale-110' : ''}">
+              <i data-lucide="activity" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-bold mt-1 tracking-wide">Día a Día</span>
+          </button>
+          
+          <button onclick="setTab('menu')" class="flex-1 flex flex-col items-center justify-center py-3 px-1 transition-colors relative ${state.activeTab === 'menu' ? 'text-emerald-600' : 'text-stone-400 hover:text-stone-600'}">
+            <div class="p-1.5 rounded-xl transition-all ${state.activeTab === 'menu' ? 'bg-emerald-50 scale-110' : ''}">
+              <i data-lucide="calendar" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-bold mt-1 tracking-wide">Menú Semanal</span>
+          </button>
+
+          <button onclick="setTab('super')" class="flex-1 flex flex-col items-center justify-center py-3 px-1 transition-colors relative ${state.activeTab === 'super' ? 'text-emerald-600' : 'text-stone-400 hover:text-stone-600'}">
+            <div class="p-1.5 rounded-xl transition-all ${state.activeTab === 'super' ? 'bg-emerald-50 scale-110' : ''}">
+              <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            </div>
+            <span class="text-[10px] font-bold mt-1 tracking-wide">Súper</span>
+          </button>
+        </div>
+      </nav>
+    `;
+}
+
+function renderTodayTab() {
+    const isMonday = new Date().getDay() === 1;
+    const baseCals = getBaseCalories();
+    const percentage = Math.min((baseCals / state.dailyGoal) * 100, 100);
+    const strokeOffset = 28 * 2 * Math.PI - (percentage / 100) * (28 * 2 * Math.PI);
+    
+    const meals = MENU_SEMANAL[state.selectedDay];
+    const dayBaseCals = Object.values(meals).reduce((sum, meal) => sum + meal.baseCals, 0);
+    const multiplier = state.dailyGoal / dayBaseCals;
+    const adjustedMeals = getAdjustedMeals(state.selectedDay, state.dailyGoal);
+
+    const mealLabels = {
+        desayuno: { title: 'Desayuno', icon: '🌅' },
+        refrigerio1: { title: 'Refrigerio', icon: '🍏' },
+        almuerzo: { title: 'Almuerzo', icon: '☀️' },
+        refrigerio2: { title: 'Refrigerio', icon: '🥕' },
+        cena: { title: 'Cena Recomendada', icon: '🌙' }
+    };
+
+    let mealsHTML = Object.entries(meals).map(([key, data]) => {
+        const isCompleted = state.completedMeals[`${state.selectedDay}-${key}`];
+        const adjustedCals = adjustedMeals[key];
+        
+        let itemsHTML = data.items.map((item) => `
+            <li class="${isCompleted ? 'line-through text-stone-400' : ''}">
+                <span class="font-bold text-emerald-700">${formatIntelligentQuantity(item.q * multiplier, item.d)}</span> ${item.d}
+            </li>
+        `).join('');
+
+        return `
+            <div class="bg-white rounded-xl border p-4 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center transition-all ${isCompleted ? 'border-emerald-200 bg-emerald-50/30 opacity-75' : 'border-stone-200 shadow-sm'}">
+                <div class="flex-1 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">${mealLabels[key].icon}</span>
+                        <h4 class="font-bold text-stone-800 text-sm uppercase tracking-wide">${mealLabels[key].title}</h4>
+                        ${isCompleted ? '<span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Consumido</span>' : ''}
+                    </div>
+                    <ul class="text-sm text-stone-600 font-medium list-disc pl-5 space-y-1">
+                        ${itemsHTML}
+                    </ul>
+                    <div class="text-xs font-bold text-emerald-600">~${Math.round(adjustedCals)} kcal</div>
+                </div>
+                <button onclick="toggleMeal('${key}')" class="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all ${isCompleted ? 'bg-stone-200 text-stone-600 hover:bg-stone-300' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow'}">
+                    ${isCompleted ? 'Desmarcar' : '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Consumido'}
+                </button>
+            </div>
+        `;
+    }).join('');
+
+    let extrasHistoryHTML = '';
+    const dayExtras = state.extraHistory.filter(h => h.day === state.selectedDay);
+    if (dayExtras.length > 0) {
+        let itemsList = dayExtras.map(item => `
+            <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-amber-100 text-sm group">
+                <div>
+                    <p class="font-bold text-stone-700 capitalize">${item.name}</p>
+                    <p class="text-[10px] text-stone-400">${item.time}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="bg-amber-100 text-amber-800 font-bold px-2 py-1 rounded-md text-xs">+${item.cals} kcal</span>
+                    <button onclick="handleRemoveExtra(${item.id})" class="text-stone-300 hover:text-rose-500 hover:bg-rose-50 p-1 rounded transition-colors" title="Eliminar extra">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+
+        extrasHistoryHTML = `
+            <div class="mt-5 pt-4 border-t border-amber-200/50">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-3">Extras Consumidos:</h4>
+                <div class="space-y-2">${itemsList}</div>
+            </div>
+        `;
+    }
+
+    const inputFormHTML = state.extraInputMode === 'food' ? `
+        <div>
+            <div class="flex gap-2 relative">
+                <input type="text" id="extraFoodInput" oninput="handleExtraFoodInput(event)" class="flex-1 w-full border border-amber-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-white font-medium placeholder:text-stone-400" placeholder="Ej. Pechuga de pollo, Manzanas..." />
+                <div class="relative w-28">
+                    <input type="number" id="extraQuantityInput" min="0.1" step="0.1" class="w-full border border-amber-300 rounded-xl px-2 py-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-white font-medium text-center placeholder:text-stone-400 pr-8" placeholder="Cant." />
+                    <span id="detectedUnitSpan" class="hidden absolute right-3 top-2.5 text-amber-600 text-xs font-black uppercase"></span>
+                </div>
+            </div>
+            <div id="usdaFeedbackDiv" class="hidden mt-2 text-[11px] gap-2 items-center text-emerald-800 bg-emerald-100/50 px-3 py-2 rounded-lg border border-emerald-200"></div>
+        </div>
+    ` : `
+        <div class="flex gap-2">
+            <input type="text" id="extraManualFoodInput" class="flex-1 w-full border border-amber-300 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-white font-medium placeholder:text-stone-400" placeholder="Nombre (ej. Galletas)" />
+            <input type="number" id="extraManualCalsInput" min="1" class="w-24 border border-amber-300 rounded-xl px-2 py-2.5 text-sm focus:ring-2 focus:ring-amber-500 outline-none bg-white font-medium text-center placeholder:text-stone-400" placeholder="Kcal" />
+        </div>
+    `;
+
+    return `
+        <div class="space-y-6 animate-in">
+            ${isMonday ? `
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-4 mb-6 shadow-md text-white flex flex-col sm:flex-row justify-between items-center gap-4 print:hidden animate-in">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/20 p-2 rounded-full"><i data-lucide="calendar" class="w-6 h-6 text-white"></i></div>
+                    <div>
+                        <h3 class="font-bold text-lg leading-tight">¡Feliz Lunes!</h3>
+                        <p class="text-xs text-emerald-100 font-medium">Reinicia tu registro para empezar un nuevo ciclo semanal.</p>
+                    </div>
+                </div>
+                <button onclick="handleStartWeek()" class="w-full sm:w-auto whitespace-nowrap bg-white text-emerald-700 hover:bg-stone-50 font-bold py-2 px-5 rounded-xl shadow transition-colors text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> Comenzar Semana
+                </button>
+            </div>` : ''}
+            
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-stone-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <span class="text-emerald-600 font-bold text-xs uppercase tracking-widest">Plan Diario (Porciones Adaptadas)</span>
+                    <h2 class="text-2xl font-bold flex items-center gap-3 mt-1 text-stone-800">
+                        Día:
+                        <select onchange="changeDay(this.value)" class="bg-stone-50 border border-stone-300 text-emerald-800 rounded-xl py-1.5 px-3 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer">
+                            ${Object.keys(MENU_SEMANAL).map(day => `<option value="${day}" ${state.selectedDay === day ? 'selected' : ''}>${day}</option>`).join('')}
+                        </select>
+                    </h2>
+                </div>
+                
+                <div class="w-full md:w-auto flex items-center gap-4 bg-stone-50 p-3 rounded-xl border border-stone-200">
+                    <div class="relative w-16 h-16 flex-shrink-0">
+                        <svg class="w-full h-full transform -rotate-90">
+                            <circle cx="32" cy="32" r="28" class="text-stone-200" stroke-width="6" stroke="currentColor" fill="transparent" />
+                            <circle cx="32" cy="32" r="28" class="${baseCals > state.dailyGoal ? 'text-amber-500' : 'text-emerald-500'} transition-all duration-700" stroke-width="6" stroke-dasharray="${28 * 2 * Math.PI}" stroke-dashoffset="${strokeOffset}" stroke-linecap="round" stroke="currentColor" fill="transparent" />
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center font-bold text-xs">
+                            <i data-lucide="activity" class="w-4 h-4 text-emerald-600/50"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-stone-400 uppercase font-bold tracking-wider">Calorías Totales</div>
+                        <div class="text-xl font-black text-stone-800">${baseCals} <span class="text-sm font-medium text-stone-500">/ ${state.dailyGoal}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 space-y-4">
+                    <h3 class="text-lg font-bold text-stone-800 border-b border-stone-200 pb-2">Menú de ${state.selectedDay}</h3>
+                    ${mealsHTML}
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-sm">
+                        <h3 class="font-bold text-amber-900 flex items-center gap-2 mb-1">
+                            <i data-lucide="utensils" class="w-5 h-5"></i> ¿Qué más comerás hoy?
+                        </h3>
+                        <p class="text-xs text-amber-700/80 mb-4 font-medium">Regístralo aquí si comes fuera del plan.</p>
+                        
+                        <div class="flex bg-white rounded-lg p-1 border border-amber-200 mb-4">
+                            <button onclick="setExtraMode('food')" class="flex-1 text-xs font-bold py-1.5 rounded-md transition-colors ${state.extraInputMode === 'food' ? 'bg-amber-200 text-amber-900' : 'text-amber-700 hover:bg-amber-100'}">Por alimento</button>
+                            <button onclick="setExtraMode('calories')" class="flex-1 text-xs font-bold py-1.5 rounded-md transition-colors ${state.extraInputMode === 'calories' ? 'bg-amber-200 text-amber-900' : 'text-amber-700 hover:bg-amber-100'}">Ingresar Calorías</button>
+                        </div>
+
+                        <div id="extraErrorDiv" class="hidden bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold p-2 rounded-lg mb-3"></div>
+
+                        <form id="extraForm" onsubmit="handleAddExtra(event)" class="space-y-3" data-match-id="">
+                            ${inputFormHTML}
+                            <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl font-bold flex items-center justify-center transition-colors text-sm shadow">
+                                <i data-lucide="plus" class="w-4 h-4 mr-1.5"></i> Agregar Extra
+                            </button>
+                        </form>
+                        ${extrasHistoryHTML}
+                    </div>
+                    
+                    <div class="bg-emerald-900 rounded-2xl p-5 text-white shadow-sm">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i data-lucide="droplets" class="w-5 h-5 text-emerald-300"></i>
+                            <h4 class="font-bold">Hidratación</h4>
+                        </div>
+                        <p class="text-xs text-emerald-200 font-medium">Recuerda acompañar tus comidas únicamente con agua, Jamaica o limonada (máx 1% azúcar).</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderWeeklyTab() {
+    let daysHTML = Object.entries(MENU_SEMANAL).map(([day, meals]) => {
+        const dayBaseCals = Object.values(meals).reduce((sum, meal) => sum + meal.baseCals, 0);
+        const multiplier = state.dailyGoal / dayBaseCals;
+
+        const almuerzoStr = meals.almuerzo.items.map(item => ` ${formatIntelligentQuantity(item.q * multiplier, item.d)} ${item.d}`).join(', ');
+        const cenaStr = meals.cena.items.map(item => ` ${formatIntelligentQuantity(item.q * multiplier, item.d)} ${item.d}`).join(', ');
+
+        return `
+            <div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:border-emerald-300 transition-colors flex flex-col">
+                <div class="bg-emerald-50 px-5 py-3 border-b border-emerald-100 flex justify-between items-center">
+                    <h3 class="font-bold text-emerald-800 text-lg">${day}</h3>
+                </div>
+                <div class="p-5 flex-1 flex flex-col gap-4">
+                    <div class="space-y-1">
+                        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">☀️ Almuerzo</span>
+                        <p class="text-sm text-stone-700 font-medium leading-relaxed">${almuerzoStr}</p>
+                    </div>
+                    <div class="space-y-1 pt-3 border-t border-stone-100">
+                        <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">🌙 Cena</span>
+                        <p class="text-sm text-stone-700 font-medium leading-relaxed">${cenaStr}</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    return `
+        <div class="space-y-6 animate-in">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-stone-200">
+                <h2 class="text-2xl font-bold text-stone-800 flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-6 h-6 text-emerald-600"></i> Plan Semanal Adaptado
+                </h2>
+                <p class="text-sm text-stone-500 mt-1">Cantidades ajustadas automáticamente para cumplir tu objetivo de <strong>${state.dailyGoal} kcal</strong>.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                ${daysHTML}
+            </div>
+        </div>
+    `;
+}
+
+function renderSupermarketTab() {
+    const baseIngredients = [
+        { category: 'Proteínas y Carnes', items: [
+            { name: 'Pechuga de pollo a la plancha/cruda', baseQty: 1.8, unit: 'kg' },
+            { name: 'Carne magra de res (bisteck)', baseQty: 0.8, unit: 'kg' },
+            { name: 'Carne molida súper magra', baseQty: 0.4, unit: 'kg' },
+            { name: 'Jamón de pavo (lascas gruesas)', baseQty: 1, unit: 'paquete(s)' }
+        ]},
+        { category: 'Lácteos y Huevos', items: [
+            { name: 'Huevos frescos', baseQty: 42, unit: 'unidades' },
+            { name: 'Requesón o Queso Cottage', baseQty: 800, unit: 'g' },
+            { name: 'Queso fresco/mozzarella', baseQty: 250, unit: 'g' },
+            { name: 'Yogurt Griego sin azúcar', baseQty: 8, unit: 'unidades' }
+        ]},
+        { category: 'Frutas y Verduras', items: [
+            { name: 'Manzanas verdes', baseQty: 4, unit: 'unidades' },
+            { name: 'Guineos (bananas)', baseQty: 4, unit: 'unidades' },
+            { name: 'Plátanos (para asar/cocer)', baseQty: 3, unit: 'unidades' },
+            { name: 'Aguacates medianos', baseQty: 3, unit: 'unidades' },
+            { name: 'Tomates de cocina', baseQty: 15, unit: 'unidades' },
+            { name: 'Pepinos grandes', baseQty: 6, unit: 'unidades' },
+            { name: 'Vegetales variados (hervir/ensalada)', baseQty: 2, unit: 'kg' },
+            { name: 'Limones', baseQty: 15, unit: 'unidades' }
+        ]},
+        { category: 'Abarrotes y Suplementos', items: [
+            { name: 'Tortillas de maíz', baseQty: 1.5, unit: 'paquete(s)' },
+            { name: 'Pan de molde integral', baseQty: 1, unit: 'bolsa(s)' },
+            { name: 'Arroz', baseQty: 1.5, unit: 'libra(s)' },
+            { name: 'Almendras naturales / Nueces', baseQty: 200, unit: 'g' }
+        ]}
+    ];
+
+    let categoriesHTML = baseIngredients.map(cat => {
+        let itemsHTML = cat.items.map(item => `
+            <div class="flex justify-between items-center text-sm">
+                <span class="font-medium text-stone-600">${item.name}</span>
+                <span class="font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md">
+                    ${Math.max(1, Math.round(item.baseQty))} <span class="text-[10px] uppercase font-bold text-emerald-600/70">${item.unit}</span>
+                </span>
+            </div>
+        `).join('');
+
+        return `
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-stone-200">
+                <h3 class="font-bold text-stone-800 border-b border-stone-100 pb-2 mb-3">${cat.category}</h3>
+                <div class="space-y-3">${itemsHTML}</div>
+            </div>
+        `;
+    }).join('');
+
+    return `
+        <div class="space-y-6 animate-in">
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-emerald-200">
+                <h2 class="text-2xl font-bold text-emerald-800 flex items-center gap-2">
+                    <i data-lucide="shopping-cart" class="w-6 h-6"></i> Planeador de Súper
+                </h2>
+                <p class="text-sm text-stone-500 mt-1">Lista de ingredientes calculada automáticamente para cumplir con tu menú de la semana.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                ${categoriesHTML}
+                <div class="md:col-span-2 bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex items-start gap-3 mt-2">
+                    <i data-lucide="chevron-right" class="w-5 h-5 text-emerald-500 mt-0.5 flex-shrink-0"></i>
+                    <p class="text-sm text-emerald-800 font-medium">Estas porciones cubren exactamente 7 días del menú para una persona. Te recomendamos comprar las frutas y verduras frescas en dos tandas a la semana para garantizar su frescura y nutrientes.</p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderMetricsTab() {
+    const daysOfWeek = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    
+    const weeklyData = daysOfWeek.map(day => {
+        const meals = MENU_SEMANAL[day];
+        const adjustedMeals = getAdjustedMeals(day, state.dailyGoal);
+        let consumed = 0;
+        
+        Object.keys(meals).forEach(mealKey => {
+            if (state.completedMeals[`${day}-${mealKey}`]) {
+                consumed += adjustedMeals[mealKey];
+            }
+        });
+        state.extraHistory.filter(h => h.day === day).forEach(h => consumed += h.cals);
+        
+        return { day, consumed };
+    });
+
+    const weeklyGoal = state.dailyGoal * 7;
+    const weeklyConsumed = weeklyData.reduce((acc, curr) => acc + curr.consumed, 0);
+    const weeklyExtra = weeklyConsumed > weeklyGoal ? weeklyConsumed - weeklyGoal : 0;
+    const weeklySaved = weeklyGoal > weeklyConsumed ? weeklyGoal - weeklyConsumed : 0;
+
+    let barsHTML = weeklyData.map(data => {
+        const isOverGoal = data.consumed > state.dailyGoal;
+        const difference = data.consumed - state.dailyGoal;
+        const maxGraphValue = state.dailyGoal + 800; 
+        const barWidth = Math.min((data.consumed / maxGraphValue) * 100, 100);
+        const goalLinePosition = (state.dailyGoal / maxGraphValue) * 100;
+
+        return `
+            <div class="relative">
+                <div class="flex justify-between items-end mb-1">
+                    <span class="font-bold text-stone-700">${data.day}</span>
+                    <span class="font-black text-sm ${isOverGoal ? 'text-rose-600' : 'text-emerald-600'}">${data.consumed} kcal</span>
+                </div>
+                <div class="w-full h-6 bg-stone-100 rounded-full overflow-hidden relative">
+                    <div class="absolute top-0 bottom-0 border-l-2 border-dashed border-stone-800 z-10" style="left: ${goalLinePosition}%" title="Meta: ${state.dailyGoal} kcal"></div>
+                    <div class="h-full rounded-full transition-all duration-1000 ${isOverGoal ? 'bg-rose-500' : 'bg-emerald-500'}" style="width: ${barWidth}%"></div>
+                </div>
+                ${isOverGoal ? `
+                <div class="mt-2 bg-rose-50 border border-rose-200 text-rose-800 text-xs p-2 rounded-lg flex items-center font-semibold">
+                    <span class="mr-2">⚠️</span> Te excediste de tu meta por <span class="font-black mx-1">+${difference} kcal</span> en este día.
+                </div>` : ''}
+            </div>
+        `;
+    }).join('');
+
+    return `
+        <div class="space-y-6 animate-in">
+            <div class="flex justify-between items-center print:hidden">
+                <button onclick="setTab('hoy')" class="flex items-center text-sm font-bold text-emerald-600 hover:text-emerald-700 transition-colors bg-emerald-50 px-3 py-1.5 rounded-lg">
+                    <i data-lucide="chevron-left" class="w-4 h-4 mr-1"></i> Regresar
+                </button>
+                <button onclick="window.print()" class="flex items-center text-sm font-bold text-white bg-stone-800 hover:bg-stone-900 transition-colors px-4 py-2 rounded-lg shadow-md">
+                    <i data-lucide="printer" class="w-4 h-4 mr-2"></i> Imprimir
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-8 shadow-sm border border-stone-200 print:border-none print:shadow-none">
+                <div class="text-center mb-10 border-b border-stone-200 pb-6">
+                    <div class="flex justify-center mb-2 print:text-emerald-700"><i data-lucide="leaf" class="w-8 h-8 text-emerald-500"></i></div>
+                    <h2 class="text-3xl font-black text-stone-800">Reporte de Métricas Sand Food</h2>
+                    <p class="text-stone-500 mt-2 font-medium">Resumen de consumo semanal vs Meta calórica de ${state.dailyGoal} kcal</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+                    <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 text-center">
+                        <p class="text-xs uppercase font-bold text-stone-500">Meta Semanal</p>
+                        <p class="text-2xl font-black text-stone-800">${weeklyGoal} <span class="text-sm font-normal">kcal</span></p>
+                    </div>
+                    <div class="bg-stone-50 p-4 rounded-xl border border-stone-200 text-center">
+                        <p class="text-xs uppercase font-bold text-stone-500">Consumo Real</p>
+                        <p class="text-2xl font-black text-stone-800">${weeklyConsumed} <span class="text-sm font-normal">kcal</span></p>
+                    </div>
+                    <div class="p-4 rounded-xl border text-center ${weeklyExtra > 0 ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}">
+                        <p class="text-xs uppercase font-bold ${weeklyExtra > 0 ? 'text-rose-600' : 'text-emerald-600'}">${weeklyExtra > 0 ? 'Calorías Extra' : 'Calorías a Favor'}</p>
+                        <p class="text-2xl font-black ${weeklyExtra > 0 ? 'text-rose-700' : 'text-emerald-700'}">${weeklyExtra > 0 ? '+' + weeklyExtra : '-' + weeklySaved} <span class="text-sm font-normal">kcal</span></p>
+                    </div>
+                </div>
+
+                <div class="space-y-6">${barsHTML}</div>
+
+                <div class="mt-12 bg-amber-50 p-6 rounded-xl border border-amber-200">
+                    <h3 class="font-bold text-amber-900 mb-4 flex items-center gap-2"><i data-lucide="leaf" class="w-5 h-5 text-amber-600"></i> Consejos</h3>
+                    <ul class="space-y-3 text-sm text-amber-800 font-medium">
+                        <li class="flex items-start gap-2"><span class="text-amber-500 mt-0.5">✔</span> <span><strong>Mide con tazas:</strong> Usa las tazas medidoras recomendadas.</span></li>
+                        <li class="flex items-start gap-2"><span class="text-amber-500 mt-0.5">✔</span> <span><strong>Líquidos:</strong> Prefiere agua o Jamaica sin azúcar.</span></li>
+                        <li class="flex items-start gap-2"><span class="text-amber-500 mt-0.5">✔</span> <span><strong>Come despacio:</strong> Masticar bien evita servirte doble.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function renderProfileTab() {
+    const p = state.userProfile;
+    return `
+        <div class="space-y-6 animate-in">
+            <button onclick="setTab('hoy')" class="flex items-center text-sm font-bold text-emerald-600 hover:text-emerald-700 transition-colors bg-emerald-50 px-3 py-1.5 rounded-lg w-fit">
+                <i data-lucide="chevron-left" class="w-4 h-4 mr-1"></i> Regresar al menú
+            </button>
+
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-stone-200 flex items-center gap-4">
+                <div class="bg-emerald-100 p-4 rounded-full"><i data-lucide="user-circle" class="w-8 h-8 text-emerald-600"></i></div>
+                <div>
+                    <h2 class="text-2xl font-bold text-stone-800 capitalize">Mi Perfil</h2>
+                    <p class="text-sm text-stone-500 mt-1">Configura tus datos para obtener tu requerimiento exacto.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-stone-200">
+                    <h3 class="font-bold text-stone-800 mb-4 border-b border-stone-100 pb-2">Calculadora Nutricional Inteligente</h3>
+                    
+                    <form onsubmit="calculateProfile(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">Edad (años)</label>
+                                <input type="number" id="prof-age" value="${p.age}" required min="10" max="100" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">Sexo</label>
+                                <select id="prof-gender" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                                    <option value="female" ${p.gender === 'female' ? 'selected' : ''}>Mujer</option>
+                                    <option value="male" ${p.gender === 'male' ? 'selected' : ''}>Hombre</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">Peso (lbs)</label>
+                                <input type="number" id="prof-weight" value="${p.weight}" required min="60" max="600" step="0.1" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">Altura (cm)</label>
+                                <input type="number" id="prof-height" value="${p.height}" required min="100" max="250" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-1 mt-2">Actividad Física</label>
+                            <select id="prof-activity" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                                <option value="1.2" ${p.activity == '1.2' ? 'selected' : ''}>Sedentario (Oficina)</option>
+                                <option value="1.375" ${p.activity == '1.375' ? 'selected' : ''}>Ligero (1-3 días a la semana)</option>
+                                <option value="1.55" ${p.activity == '1.55' ? 'selected' : ''}>Moderado (3-5 días a la semana)</option>
+                                <option value="1.725" ${p.activity == '1.725' ? 'selected' : ''}>Activo (6-7 días a la semana)</option>
+                                <option value="1.9" ${p.activity == '1.9' ? 'selected' : ''}>Muy Activo (Trabajo físico + entreno)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-1">Objetivo Nutricional</label>
+                            <select id="prof-goal" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                                <option value="lose" ${p.goal === 'lose' ? 'selected' : ''}>Perder Peso (-500 kcal)</option>
+                                <option value="maintain" ${p.goal === 'maintain' ? 'selected' : ''}>Mantener Peso</option>
+                                <option value="gain" ${p.goal === 'gain' ? 'selected' : ''}>Aumentar Masa Muscular sin subir peso</option>
+                            </select>
+                        </div>
+
+                        <div class="pt-4">
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition-colors flex justify-center items-center gap-2">
+                                <i data-lucide="calculator" class="w-5 h-5"></i> Calcular Requerimiento Diario
+                            </button>
+                            <p id="profile-success-msg" class="hidden text-emerald-600 text-sm text-center mt-3 font-semibold">¡Datos guardados! Meta actualizada.</p>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-emerald-900 rounded-2xl p-6 shadow-sm text-white flex flex-col justify-center items-center text-center">
+                    <i data-lucide="activity" class="w-12 h-12 text-emerald-300 mb-4"></i>
+                    <h3 class="text-lg font-medium text-emerald-100">Tu Meta Diaria Asignada</h3>
+                    <div class="text-5xl font-black mt-2 mb-4">${state.dailyGoal} <span class="text-xl font-normal text-emerald-300">kcal</span></div>
+                    <p class="text-sm text-emerald-200">Esta meta se actualizará en todas las porciones de tu "Día a Día".</p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Orquestador Principal
+function render() {
+    const app = document.getElementById('app');
+    let contentHTML = '';
+
+    if (state.activeTab === 'hoy') contentHTML = renderTodayTab();
+    else if (state.activeTab === 'menu') contentHTML = renderWeeklyTab();
+    else if (state.activeTab === 'super') contentHTML = renderSupermarketTab();
+    else if (state.activeTab === 'metrics') contentHTML = renderMetricsTab();
+    else if (state.activeTab === 'profile') contentHTML = renderProfileTab();
+
+    app.innerHTML = `
+        ${renderHeader()}
+        <main class="max-w-5xl mx-auto px-4 py-6 print:p-0">
+            ${contentHTML}
+        </main>
+        ${renderNav()}
+    `;
+
+    // Renderizar los iconos en los nuevos nodos
+    lucide.createIcons();
+}
+
+// Iniciar aplicación
+document.addEventListener('DOMContentLoaded', () => {
+    render();
+});
+</script>
+</body>
+</html>
